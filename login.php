@@ -2,7 +2,7 @@
 require_once 'config/database.php';
 require_once 'includes/auth.php';
 
-// Jeśli już zalogowany - przekieruj do dashboardu
+// Wenn bereits eingeloggt - zum Dashboard weiterleiten
 if (magazyn_is_logged_in()) {
     header('Location: /');
     exit;
@@ -15,40 +15,40 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $haslo = trim($_POST['haslo'] ?? '');
     
     if (empty($login) || empty($haslo)) {
-        $error = 'Podaj login i hasło';
+        $error = 'Benutzername und Passwort eingeben';
     } else {
         try {
             $db = getConnection();
             
-            // Znajdź użytkownika po loginie
+            // Benutzer nach Benutzernamen suchen
             $sql = "SELECT * FROM uzytkownicy WHERE login = :login AND aktywny = 1";
             $stmt = $db->prepare($sql);
             $stmt->execute([':login' => $login]);
             $uzytkownik = $stmt->fetch();
             
-            // Sprawdź czy użytkownik istnieje i hasło się zgadza
+            // Überprüfen, ob Benutzer existiert und Passwort korrekt ist
             if ($uzytkownik && password_verify($haslo, $uzytkownik['haslo'])) {
-                // SUKCES - zaloguj
+                // ERFOLG - einloggen
                 magazyn_login_user($uzytkownik);
                 header('Location: /');
                 exit;
             } else {
-                $error = 'Nieprawidłowy login lub hasło';
+                $error = 'Ungültiger Benutzername oder Passwort';
             }
             
         } catch (PDOException $e) {
-            $error = 'Błąd logowania: ' . $e->getMessage();
+            $error = 'Anmeldefeler: ' . $e->getMessage();
         }
     }
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Logowanie - System Magazynowy</title>
+    <title>Anmeldung - Lagersystem</title>
     <link rel="stylesheet" href="style.css">
     <style>
         body {
@@ -119,8 +119,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 <body>
     <div class="login-container">
         <div class="login-header">
-            <h1>🏭 System Magazynowy</h1>
-            <p>Zaloguj się aby kontynuować</p>
+            <h1>🏭 Lagersystem</h1>
+            <p>Bitte melden Sie sich an</p>
         </div>
         
         <?php if ($error): ?>
@@ -129,29 +129,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         <form method="POST" action="" class="login-form">
             <div class="form-group">
-                <label for="login">Login</label>
+                <label for="login">Benutzername</label>
                 <input 
                     type="text" 
                     id="login" 
                     name="login" 
                     required 
                     autofocus
-                    placeholder="Wpisz swój login"
+                    placeholder="Benutzernamen eingeben"
                 >
             </div>
             
             <div class="form-group">
-                <label for="haslo">Hasło</label>
+                <label for="haslo">Passwort</label>
                 <input 
                     type="password" 
                     id="haslo" 
                     name="haslo" 
                     required
-                    placeholder="Wpisz swoje hasło"
+                    placeholder="Passwort eingeben"
                 >
             </div>
             
-            <button type="submit" class="btn btn-primary">Zaloguj się</button>
+            <button type="submit" class="btn btn-primary">Anmelden</button>
         </form>
         
     </div>

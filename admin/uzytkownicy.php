@@ -1,7 +1,7 @@
 <?php
 require_once '../config/database.php';
 require_once '../includes/auth.php';
-magazyn_require_admin(); // ← Tylko admin ma dostęp!
+magazyn_require_admin(); // ← Nur Admin hat Zugriff!
 
 $message = $_GET['success'] ?? '';
 $error = $_GET['error'] ?? '';
@@ -9,7 +9,7 @@ $error = $_GET['error'] ?? '';
 try {
     $db = getConnection();
     
-    // Pobierz wszystkich użytkowników
+    // Alle Benutzer abrufen
     $sql = "SELECT u.*, 
             COUNT(DISTINCT p.id) as liczba_przyjec,
             COUNT(DISTINCT w.id) as liczba_wydan
@@ -22,16 +22,16 @@ try {
     $uzytkownicy = $db->query($sql)->fetchAll();
     
 } catch (PDOException $e) {
-    die("Błąd: " . $e->getMessage());
+    die("Fehler: " . $e->getMessage());
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Zarządzanie użytkownikami - Magazyn</title>
+    <title>Benutzerverwaltung - Lager</title>
     <link rel="stylesheet" href="../style.css">
     <style>
         .user-card {
@@ -147,7 +147,7 @@ try {
     <?php include '../includes/nav.php'; ?>
     
     <div class="container" style="max-width: 1000px;">
-        <h1>👥 Zarządzanie użytkownikami</h1>
+        <h1>👥 Benutzerverwaltung</h1>
         
         <?php if ($message): ?>
             <div class="alert alert-success"><?= htmlspecialchars($message) ?></div>
@@ -158,10 +158,10 @@ try {
         <?php endif; ?>
         
         <div style="margin-bottom: 20px;">
-            <a href="dodaj_uzytkownika.php" class="btn btn-primary">➕ Dodaj nowego użytkownika</a>
+            <a href="dodaj_uzytkownika.php" class="btn btn-primary">➕ Neuen Benutzer hinzufügen</a>
         </div>
         
-        <p><strong>Liczba użytkowników:</strong> <?= count($uzytkownicy) ?></p>
+        <p><strong>Anzahl der Benutzer:</strong> <?= count($uzytkownicy) ?></p>
         
         <?php foreach ($uzytkownicy as $u): ?>
             <div class="user-card">
@@ -169,47 +169,47 @@ try {
                     <div class="user-name">
                         <?= htmlspecialchars($u['imie'] . ' ' . $u['nazwisko']) ?>
                         <span class="role-badge <?= $u['rola'] ?>">
-                            <?= strtoupper($u['rola']) ?>
+                            <?= strtoupper($u['rola'] === 'admin' ? 'ADMIN' : 'MITARBEITER') ?>
                         </span>
                         <span class="status-badge <?= $u['aktywny'] ? 'aktywny' : 'nieaktywny' ?>">
-                            <?= $u['aktywny'] ? 'AKTYWNY' : 'ZABLOKOWANY' ?>
+                            <?= $u['aktywny'] ? 'AKTIV' : 'GESPERRT' ?>
                         </span>
                     </div>
                     
                     <div class="user-details">
-                        <strong>Login:</strong> <?= htmlspecialchars($u['login']) ?>
-                        | <strong>Utworzono:</strong> <?= date('Y-m-d H:i', strtotime($u['utworzono'])) ?>
+                        <strong>Benutzername:</strong> <?= htmlspecialchars($u['login']) ?>
+                        | <strong>Erstellt am:</strong> <?= date('d.m.Y H:i', strtotime($u['utworzono'])) ?>
                     </div>
                     
                     <div class="user-stats">
-                        <span class="stat">Przyjęć: <strong><?= $u['liczba_przyjec'] ?></strong></span>
-                        <span class="stat">Wydań: <strong><?= $u['liczba_wydan'] ?></strong></span>
+                        <span class="stat">Eingänge: <strong><?= $u['liczba_przyjec'] ?></strong></span>
+                        <span class="stat">Ausgaben: <strong><?= $u['liczba_wydan'] ?></strong></span>
                     </div>
                 </div>
                 
                 <div class="user-actions">
                     <a href="edytuj_uzytkownika.php?id=<?= $u['id'] ?>" class="btn btn-secondary btn-small">
-                        ✏️ Edytuj
+                        ✏️ Bearbeiten
                     </a>
                     
                     <?php if ($u['aktywny']): ?>
                         <a href="zablokuj_uzytkownika.php?id=<?= $u['id'] ?>" 
                            class="btn btn-warning btn-small"
-                           onclick="return confirm('Czy na pewno zablokować użytkownika <?= htmlspecialchars($u['login']) ?>?')">
-                            🔒 Zablokuj
+                           onclick="return confirm('Benutzer <?= htmlspecialchars($u['login']) ?> wirklich sperren?')">
+                            🔒 Sperren
                         </a>
                     <?php else: ?>
                         <a href="odblokuj_uzytkownika.php?id=<?= $u['id'] ?>" 
                            class="btn btn-primary btn-small">
-                            🔓 Odblokuj
+                            🔓 Entsperren
                         </a>
                     <?php endif; ?>
                     
                     <?php if ($u['liczba_przyjec'] == 0 && $u['liczba_wydan'] == 0): ?>
                         <a href="usun_uzytkownika.php?id=<?= $u['id'] ?>" 
                            class="btn btn-danger btn-small"
-                           onclick="return confirm('Czy na pewno USUNĄĆ użytkownika <?= htmlspecialchars($u['login']) ?>? Tej operacji nie można cofnąć!')">
-                            🗑️ Usuń
+                           onclick="return confirm('Benutzer <?= htmlspecialchars($u['login']) ?> wirklich LÖSCHEN? Dieser Vorgang kann nicht rückgängig gemacht werden!')">
+                            🗑️ Löschen
                         </a>
                     <?php endif; ?>
                 </div>
@@ -217,7 +217,7 @@ try {
         <?php endforeach; ?>
         
         <div style="margin-top: 30px; text-align: center;">
-            <a href="../" class="btn btn-secondary">← Powrót do dashboardu</a>
+            <a href="../" class="btn btn-secondary">← Zurück zum Dashboard</a>
         </div>
     </div>
 </body>

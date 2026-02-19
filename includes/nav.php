@@ -42,7 +42,7 @@ $user = magazyn_get_user();
         display: flex;
         gap: 10px;
     }
-
+ 
     .user-info {
         color: white;
         font-size: 14px;
@@ -55,16 +55,16 @@ $user = magazyn_get_user();
 
 <nav class="navbar">
     <div class="nav-container">
-        <a href="/" class="logo">🏭 Magazyn</a>
+        <a href="/" class="logo">🏭 Lager</a>
         <div class="nav-links">
     <a href="/">Dashboard</a>
-    <a href="/produkty/lista.php">Produkty</a>
-    <a href="/produkty/przyjmij.php">Przyjmij</a>
-    <a href="/produkty/wydaj.php">Wydaj</a>
-    <a href="/produkty/zamowienia.php">🤖 AI Zamówienia</a>
+    <a href="/produkty/lista.php">Produkte</a>
+    <a href="/produkty/przyjmij.php">Eingang</a>
+    <a href="/produkty/wydaj.php">Ausgang</a>
+    <a href="/produkty/zamowienia.php">🤖 KI-Bestellungen</a>
     
     <?php if ($user && $user['rola'] === 'admin'): ?>
-        <a href="/admin/uzytkownicy.php">👥 Użytkownicy</a>
+        <a href="/admin/uzytkownicy.php">👥 Benutzer</a>
     <?php endif; ?>
     
     <?php if ($user): ?>
@@ -74,7 +74,7 @@ $user = magazyn_get_user();
                 <span style="background: #f44336; padding: 2px 6px; border-radius: 3px; font-size: 11px;">ADMIN</span>
             <?php endif; ?>
         </span>
-        <a href="/logout.php">Wyloguj</a>
+        <a href="/logout.php">Abmelden</a>
     <?php endif; ?>
 </div>
     </div>

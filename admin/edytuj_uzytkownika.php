@@ -7,7 +7,7 @@ $message = '';
 $error = '';
 $uzytkownik = null;
 
-// Pobierz ID z URL
+// ID aus der URL abrufen
 $id = (int)($_GET['id'] ?? 0);
 
 if ($id <= 0) {
@@ -18,22 +18,22 @@ if ($id <= 0) {
 try {
     $db = getConnection();
     
-    // Pobierz dane użytkownika
+    // Benutzerdaten abrufen
     $sql = "SELECT * FROM uzytkownicy WHERE id = :id";
     $stmt = $db->prepare($sql);
     $stmt->execute([':id' => $id]);
     $uzytkownik = $stmt->fetch();
     
     if (!$uzytkownik) {
-        header('Location: uzytkownicy.php?error=Użytkownik nie istnieje');
+        header('Location: uzytkownicy.php?error=Benutzer existiert nicht');
         exit;
     }
     
 } catch (PDOException $e) {
-    die("Błąd: " . $e->getMessage());
+    die("Fehler: " . $e->getMessage());
 }
 
-// Obsługa formularza
+// Formularverarbeitung
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $imie = trim($_POST['imie'] ?? '');
     $nazwisko = trim($_POST['nazwisko'] ?? '');
@@ -41,23 +41,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nowe_haslo = trim($_POST['nowe_haslo'] ?? '');
     $nowe_haslo_powtorz = trim($_POST['nowe_haslo_powtorz'] ?? '');
     
-    // Walidacja
+    // Validierung
     if (empty($imie)) {
-        $error = 'Imię jest wymagane';
+        $error = 'Vorname ist erforderlich';
     } elseif (empty($nazwisko)) {
-        $error = 'Nazwisko jest wymagane';
+        $error = 'Nachname ist erforderlich';
     } elseif (!in_array($rola, ['admin', 'pracownik'])) {
-        $error = 'Nieprawidłowa rola';
+        $error = 'Ungültige Rolle';
     } elseif (!empty($nowe_haslo) && strlen($nowe_haslo) < 6) {
-        $error = 'Nowe hasło musi mieć co najmniej 6 znaków';
+        $error = 'Neues Passwort muss mindestens 6 Zeichen lang sein';
     } elseif ($nowe_haslo !== $nowe_haslo_powtorz) {
-        $error = 'Nowe hasła nie są identyczne';
+        $error = 'Neue Passwörter sind nicht identisch';
     } else {
         try {
             $db = getConnection();
             
             if (!empty($nowe_haslo)) {
-                // Zmień hasło
+                // Passwort ändern
                 $haslo_hash = password_hash($nowe_haslo, PASSWORD_DEFAULT);
                 
                 $sql = "UPDATE uzytkownicy 
@@ -73,7 +73,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':id' => $id
                 ]);
             } else {
-                // Bez zmiany hasła
+                // Ohne Passwortänderung
                 $sql = "UPDATE uzytkownicy 
                         SET imie = :imie, nazwisko = :nazwisko, rola = :rola
                         WHERE id = :id";
@@ -87,41 +87,41 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
             }
             
-            header('Location: uzytkownicy.php?success=Dane użytkownika zostały zaktualizowane');
+            header('Location: uzytkownicy.php?success=Benutzerdaten wurden aktualisiert');
             exit;
             
         } catch (PDOException $e) {
-            $error = 'Błąd zapisu: ' . $e->getMessage();
+            $error = 'Fehler beim Speichern: ' . $e->getMessage();
         }
     }
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Edytuj użytkownika - Magazyn</title>
+    <title>Benutzer bearbeiten - Lager</title>
     <link rel="stylesheet" href="../style.css">
 </head>
 <body>
     <?php include '../includes/nav.php'; ?>
     
     <div class="container">
-        <h1>✏️ Edytuj użytkownika</h1>
+        <h1>✏️ Benutzer bearbeiten</h1>
         
         <?php if ($error): ?>
             <div class="alert alert-error"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
         
         <div class="info-box">
-            <strong>Login:</strong> <?= htmlspecialchars($uzytkownik['login']) ?> (nie można zmienić)
+            <strong>Benutzername:</strong> <?= htmlspecialchars($uzytkownik['login']) ?> (kann nicht geändert werden)
         </div>
         
         <form method="POST" action="">
             <div class="form-group">
-                <label for="imie">Imię *</label>
+                <label for="imie">Vorname *</label>
                 <input 
                     type="text" 
                     id="imie" 
@@ -132,7 +132,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
             
             <div class="form-group">
-                <label for="nazwisko">Nazwisko *</label>
+                <label for="nazwisko">Nachname *</label>
                 <input 
                     type="text" 
                     id="nazwisko" 
@@ -143,10 +143,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
             
             <div class="form-group">
-                <label for="rola">Rola *</label>
+                <label for="rola">Rolle *</label>
                 <select id="rola" name="rola" required>
                     <option value="pracownik" <?= ($uzytkownik['rola'] === 'pracownik') ? 'selected' : '' ?>>
-                        Pracownik
+                        Mitarbeiter
                     </option>
                     <option value="admin" <?= ($uzytkownik['rola'] === 'admin') ? 'selected' : '' ?>>
                         Administrator
@@ -156,33 +156,33 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             
             <hr style="margin: 30px 0;">
             
-            <h3>Zmiana hasła (opcjonalnie)</h3>
-            <p style="color: #666; font-size: 14px;">Pozostaw puste jeśli nie chcesz zmieniać hasła</p>
+            <h3>Passwort ändern (optional)</h3>
+            <p style="color: #666; font-size: 14px;">Leer lassen, wenn Sie das Passwort nicht ändern möchten</p>
             
             <div class="form-group">
-                <label for="nowe_haslo">Nowe hasło (min. 6 znaków)</label>
+                <label for="nowe_haslo">Neues Passwort (min. 6 Zeichen)</label>
                 <input 
                     type="password" 
                     id="nowe_haslo" 
                     name="nowe_haslo"
                     minlength="6"
-                    placeholder="Zostaw puste aby nie zmieniać"
+                    placeholder="Leer lassen, um nicht zu ändern"
                 >
             </div>
             
             <div class="form-group">
-                <label for="nowe_haslo_powtorz">Powtórz nowe hasło</label>
+                <label for="nowe_haslo_powtorz">Neues Passwort wiederholen</label>
                 <input 
                     type="password" 
                     id="nowe_haslo_powtorz" 
                     name="nowe_haslo_powtorz"
                     minlength="6"
-                    placeholder="Zostaw puste aby nie zmieniać"
+                    placeholder="Leer lassen, um nicht zu ändern"
                 >
             </div>
             
-            <button type="submit" class="btn btn-primary">Zapisz zmiany</button>
-            <a href="uzytkownicy.php" class="btn btn-secondary">Anuluj</a>
+            <button type="submit" class="btn btn-primary">Änderungen speichern</button>
+            <a href="uzytkownicy.php" class="btn btn-secondary">Abbrechen</a>
         </form>
     </div>
 </body>

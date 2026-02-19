@@ -9,15 +9,15 @@ $wszystkie_produkty = [];
 try {
     $db = getConnection();
     
-    // Pobierz wszystkie produkty
+    // Alle Produkte abrufen
     $stmt = $db->query("SELECT * FROM produkty ORDER BY nazwa");
     $wszystkie_produkty = $stmt->fetchAll();
     
-    // Dla każdego produktu analizuj historię
+    // Für jedes Produkt die Historie analysieren
     foreach ($wszystkie_produkty as $produkt) {
         $produkt_id = $produkt['id'];
         
-        // Policz wydania z ostatnich 30 dni
+        // Ausgaben der letzten 30 Tage zählen
         $sql = "SELECT COUNT(*) as liczba_wydan, 
                        COALESCE(SUM(ilosc), 0) as suma_wydana,
                        COALESCE(AVG(ilosc), 0) as srednia_wydanie
@@ -29,48 +29,48 @@ try {
         $stmt->execute([':id' => $produkt_id]);
         $statystyki = $stmt->fetch();
         
-        // LOGIKA DECYZYJNA - czy trzeba zamówić?
+        // ENTSCHEIDUNGSLOGIK - muss bestellt werden?
         $stan_aktualny = $produkt['stan_aktualny'];
         $stan_minimalny = $produkt['stan_minimalny'];
         $suma_wydana = $statystyki['suma_wydana'];
         $liczba_wydan = $statystyki['liczba_wydan'];
         
-        // Oblicz średnie dzienne zużycie
-        $zuzycie_dzienne = $suma_wydana / 30; // średnio ile dziennie
+        // Durchschnittlichen täglichen Verbrauch berechnen
+        $zuzycie_dzienne = $suma_wydana / 30; // im Durchschnitt wie viel pro Tag
         
-        // Oblicz na ile dni starczy obecny stan
+        // Berechnen, für wie viele Tage der aktuelle Bestand reicht
         if ($zuzycie_dzienne > 0) {
             $dni_do_wyczerpania = $stan_aktualny / $zuzycie_dzienne;
         } else {
-            $dni_do_wyczerpania = 999; // Produkt nie jest używany
+            $dni_do_wyczerpania = 999; // Produkt wird nicht verwendet
         }
         
-        // DECYZJA: Czy podpowiedzieć zamówienie?
+        // ENTSCHEIDUNG: Bestellung vorschlagen?
         $czy_zamowic = false;
         $priorytet = 0;
         $powod = '';
         $sugerowana_ilosc = 0;
         
         if ($stan_aktualny == 0) {
-            // KRYTYCZNE - brak w magazynie
+            // KRITISCH - nicht auf Lager
             $czy_zamowic = true;
-            $priorytet = 3; // najwyższy
-            $powod = 'BRAK W MAGAZYNIE';
-            $sugerowana_ilosc = max($stan_minimalny * 2, $suma_wydana); // 2x minimum lub suma z ostatniego miesiąca
+            $priorytet = 3; // am höchsten
+            $powod = 'NICHT AUF LAGER';
+            $sugerowana_ilosc = max($stan_minimalny * 2, $suma_wydana); // 2x Minimum oder Summe des letzten Monats
             
         } elseif ($stan_aktualny <= $stan_minimalny) {
-            // OSTRZEŻENIE - poniżej minimum
+            // WARNUNG - unter Minimum
             $czy_zamowic = true;
             $priorytet = 2;
-            $powod = 'Stan poniżej minimum';
-            $sugerowana_ilosc = ($stan_minimalny * 2) - $stan_aktualny; // Uzupełnij do 2x minimum
+            $powod = 'Bestand unter Minimum';
+            $sugerowana_ilosc = ($stan_minimalny * 2) - $stan_aktualny; // Auf 2x Minimum auffüllen
             
         } elseif ($zuzycie_dzienne > 0 && $dni_do_wyczerpania <= 14) {
-            // PROGNOZA - starczy na mniej niż 2 tygodnie
+            // PROGNOSE - reicht für weniger als 2 Wochen
             $czy_zamowic = true;
             $priorytet = 1;
-            $powod = sprintf('Starczy tylko na %.0f dni (przy obecnym zużyciu)', $dni_do_wyczerpania);
-            $sugerowana_ilosc = ceil($zuzycie_dzienne * 30); // Zamów na miesiąc
+            $powod = sprintf('Reicht nur für %.0f Tage (bei aktuellem Verbrauch)', $dni_do_wyczerpania);
+            $sugerowana_ilosc = ceil($zuzycie_dzienne * 30); // Für einen Monat bestellen
         }
         
         if ($czy_zamowic) {
@@ -86,22 +86,22 @@ try {
         }
     }
     
-    // Sortuj po priorytecie (najwyższy najpierw)
+    // Nach Priorität sortieren (höchste zuerst)
     usort($podpowiedzi, function($a, $b) {
         return $b['priorytet'] - $a['priorytet'];
     });
     
 } catch (PDOException $e) {
-    die("Błąd: " . $e->getMessage());
+    die("Fehler: " . $e->getMessage());
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Sugestie zamówień - Magazyn</title>
+    <title>Bestellvorschläge - Lager</title>
     <link rel="stylesheet" href="../style.css">
     <style>
         .suggestion-card {
@@ -231,39 +231,38 @@ try {
     <?php include '../includes/nav.php'; ?>
     
     <div class="container" style="max-width: 1000px;">
-        <h1>🤖 Inteligentne sugestie zamówień (AI)</h1>
+        <h1>🤖 Intelligente Bestellvorschläge (KI)</h1>
         
         <div class="ai-explanation">
-            <h3>📊 Jak działa system AI?</h3>
-            <p>System analizuje historię wydań z <strong>ostatnich 30 dni</strong> i przewiduje przyszłe zapotrzebowanie:</p>
+            <h3>📊 Wie funktioniert das KI-System?</h3>
+            <p>Das System analysiert die Ausgabehistorie der <strong>letzten 30 Tage</strong> und prognostiziert den künftigen Bedarf:</p>
             <ul>
-                <li><strong>Oblicza średnie dzienne zużycie</strong> każdego produktu</li>
-                <li><strong>Prognozuje na ile dni starczy</strong> obecny stan magazynowy</li>
-                <li><strong>Wykrywa 3 poziomy priorytetu:</strong>
+                <li><strong>Berechnet den durchschnittlichen täglichen Verbrauch</strong> jedes Produkts</li>
+                <li><strong>Prognostiziert, für wie viele Tage es reicht</strong> mit dem aktuellen Lagerbestand</li>
+                <li><strong>Erkennt 3 Prioritätsstufen:</strong>
                     <ul>
-                        <li>🔴 <strong>KRYTYCZNE</strong> - brak towaru w magazynie</li>
-                        <li>🟠 <strong>OSTRZEŻENIE</strong> - stan poniżej minimum</li>
-                        <li>🔵 <strong>INFORMACJA</strong> - starczy na mniej niż 14 dni</li>
+                        <li>🔴 <strong>KRITISCH</strong> - nicht auf Lager</li>
+                        <li>🟠 <strong>WARNUNG</strong> - Bestand unter Minimum</li>
+                        <li>🔵 <strong>INFORMATION</strong> - reicht für weniger als 14 Tage</li>
                     </ul>
                 </li>
-                <li><strong>Sugeruje optymalną ilość zamówienia</strong> na podstawie tempa zużycia</li>
+                <li><strong>Schlägt die optimale Bestellmenge vor</strong> basierend auf der Verbrauchsgeschwindigkeit</li>
             </ul>
         </div>
         
         <?php if (empty($podpowiedzi)): ?>
             <div class="no-suggestions">
-                <h2>✅ Wszystko w porządku!</h2>
-                <p>Wszystkie produkty mają wystarczające stany magazynowe.</p>
-                <p>Nie ma potrzeby zamawiania w tym momencie.</p>
+                <h2>✅ Alles in Ordnung!</h2>
+                <p>Alle Produkte haben ausreichende Lagerbestände.</p>
+                <p>Momentan besteht kein Bestellbedarf.</p>
                 <p style="margin-top: 20px; color: #666;">
-                    System przeanalizował <strong><?= count($wszystkie_produkty) ?></strong> 
-                    <?= count($wszystkie_produkty) == 1 ? 'produkt' : 'produkty' ?>
+                    Das System hat <strong><?= count($wszystkie_produkty) ?></strong> Produkte analysiert.
                 </p>
             </div>
         <?php else: ?>
             <p style="background: #fff3cd; padding: 15px; border-radius: 4px; border-left: 4px solid #ff9800;">
-                ⚠️ <strong>Znaleziono <?= count($podpowiedzi) ?> produktów wymagających uwagi</strong>
-                (z <?= count($wszystkie_produkty) ?> przeanalizowanych)
+                ⚠️ <strong><?= count($podpowiedzi) ?> Produkte gefunden, die Aufmerksamkeit erfordern</strong>
+                (von <?= count($wszystkie_produkty) ?> analysierten)
             </p>
             
             <?php foreach ($podpowiedzi as $s): ?>
@@ -276,58 +275,58 @@ try {
                         <span class="priority-badge p<?= $s['priorytet'] ?>">
                             <?php
                             switch($s['priorytet']) {
-                                case 3: echo 'KRYTYCZNE'; break;
-                                case 2: echo 'OSTRZEŻENIE'; break;
-                                case 1: echo 'INFORMACJA'; break;
+                                case 3: echo 'KRITISCH'; break;
+                                case 2: echo 'WARNUNG'; break;
+                                case 1: echo 'INFORMATION'; break;
                             }
                             ?>
                         </span>
                     </div>
                     
                     <div style="font-size: 14px; color: #666; margin-bottom: 10px;">
-                        <strong>Powód:</strong> <?= htmlspecialchars($s['powod']) ?>
+                        <strong>Grund:</strong> <?= htmlspecialchars($s['powod']) ?>
                     </div>
                     
                     <div class="suggestion-details">
                         <div class="detail-item">
-                            <span class="detail-label">Stan aktualny</span>
-                            <span class="detail-value"><?= $s['produkt']['stan_aktualny'] ?> szt.</span>
+                            <span class="detail-label">Aktueller Bestand</span>
+                            <span class="detail-value"><?= $s['produkt']['stan_aktualny'] ?> Stk.</span>
                         </div>
                         
                         <div class="detail-item">
-                            <span class="detail-label">Stan minimalny</span>
-                            <span class="detail-value"><?= $s['produkt']['stan_minimalny'] ?> szt.</span>
+                            <span class="detail-label">Mindestbestand</span>
+                            <span class="detail-value"><?= $s['produkt']['stan_minimalny'] ?> Stk.</span>
                         </div>
                         
                         <div class="detail-item">
-                            <span class="detail-label">Wydano w ciągu 30 dni</span>
-                            <span class="detail-value"><?= $s['statystyki']['suma_wydana'] ?> szt.</span>
+                            <span class="detail-label">In den letzten 30 Tagen ausgegeben</span>
+                            <span class="detail-value"><?= $s['statystyki']['suma_wydana'] ?> Stk.</span>
                         </div>
                         
                         <div class="detail-item">
-                            <span class="detail-label">Liczba wydań (30 dni)</span>
-                            <span class="detail-value"><?= $s['statystyki']['liczba_wydan'] ?> operacji</span>
+                            <span class="detail-label">Anzahl der Ausgaben (30 Tage)</span>
+                            <span class="detail-value"><?= $s['statystyki']['liczba_wydan'] ?> Vorgänge</span>
                         </div>
                         
                         <div class="detail-item">
-                            <span class="detail-label">Średnie dzienne zużycie</span>
-                            <span class="detail-value"><?= number_format($s['zuzycie_dzienne'], 1) ?> szt./dzień</span>
+                            <span class="detail-label">Durchschnittlicher täglicher Verbrauch</span>
+                            <span class="detail-value"><?= number_format($s['zuzycie_dzienne'], 1) ?> Stk./Tag</span>
                         </div>
                         
                         <?php if ($s['zuzycie_dzienne'] > 0 && $s['dni_do_wyczerpania'] < 999): ?>
                         <div class="detail-item">
-                            <span class="detail-label">Starczy na</span>
+                            <span class="detail-label">Reicht für</span>
                             <span class="detail-value" style="color: <?= $s['dni_do_wyczerpania'] <= 7 ? '#f44336' : ($s['dni_do_wyczerpania'] <= 14 ? '#ff9800' : '#4CAF50') ?>">
-                                <?= number_format($s['dni_do_wyczerpania'], 0) ?> dni
+                                <?= number_format($s['dni_do_wyczerpania'], 0) ?> Tage
                             </span>
                         </div>
                         <?php endif; ?>
                     </div>
                     
                     <div class="order-suggestion">
-                        💡 <strong>Sugerowana ilość do zamówienia: <?= $s['sugerowana_ilosc'] ?> szt.</strong>
+                        💡 <strong>Vorgeschlagene Bestellmenge: <?= $s['sugerowana_ilosc'] ?> Stk.</strong>
                         <?php if ($s['zuzycie_dzienne'] > 0): ?>
-                            <br><small>(zapas na ~<?= ceil($s['sugerowana_ilosc'] / $s['zuzycie_dzienne']) ?> dni przy obecnym tempie zużycia)</small>
+                            <br><small>(Vorrat für ~<?= ceil($s['sugerowana_ilosc'] / $s['zuzycie_dzienne']) ?> Tage bei aktuellem Verbrauch)</small>
                         <?php endif; ?>
                     </div>
                 </div>
@@ -335,7 +334,7 @@ try {
         <?php endif; ?>
         
         <div style="margin-top: 30px; text-align: center;">
-            <a href="../" class="btn btn-secondary">← Powrót do dashboardu</a>
+            <a href="../" class="btn btn-secondary">← Zurück zum Dashboard</a>
         </div>
     </div>
 </body>

@@ -3,26 +3,26 @@ require_once '../config/database.php';
 require_once '../includes/auth.php';
 magazyn_require_login();
 
-// Pobierz wszystkie produkty z bazy
+// Alle Produkte aus der Datenbank abrufen
 try {
     $db = getConnection();
     
-    // Prosty SELECT - pobierz wszystko z tabeli produkty
+    // Einfaches SELECT - alles aus der Tabelle produkty abrufen
     $sql = "SELECT * FROM produkty ORDER BY nazwa ASC";
     $stmt = $db->query($sql);
     $produkty = $stmt->fetchAll();
     
 } catch (PDOException $e) {
-    die("Błąd pobierania danych: " . $e->getMessage());
+    die("Fehler beim Abrufen der Daten: " . $e->getMessage());
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Lista produktów - Magazyn</title>
+    <title>Produktliste - Lager</title>
     <link rel="stylesheet" href="../style.css">
     <style>
         table {
@@ -56,20 +56,20 @@ try {
     <?php include '../includes/nav.php'; ?>
     
     <div class="container" style="max-width: 1000px;">
-        <h1>Lista produktów w magazynie</h1>
+        <h1>Produktliste im Lager</h1>
         
-        <a href="dodaj.php" class="btn btn-primary">+ Dodaj nowy produkt</a>
+        <a href="dodaj.php" class="btn btn-primary">+ Neues Produkt hinzufügen</a>
         
         <?php if (empty($produkty)): ?>
-            <p>Brak produktów w magazynie. Dodaj pierwszy produkt!</p>
+            <p>Keine Produkte im Lager. Fügen Sie Ihr erstes Produkt hinzu!</p>
         <?php else: ?>
             <table>
                 <thead>
                     <tr>
-                        <th>Kod</th>
-                        <th>Nazwa</th>
-                        <th>Stan aktualny</th>
-                        <th>Stan minimalny</th>
+                        <th>Code</th>
+                        <th>Name</th>
+                        <th>Aktueller Bestand</th>
+                        <th>Mindestbestand</th>
                         <th>Status</th>
                     </tr>
                 </thead>
@@ -78,15 +78,15 @@ try {
                         <tr>
                             <td><?= htmlspecialchars($produkt['kod']) ?></td>
                             <td><?= htmlspecialchars($produkt['nazwa']) ?></td>
-                            <td><?= $produkt['stan_aktualny'] ?> szt.</td>
-                            <td><?= $produkt['stan_minimalny'] ?> szt.</td>
+                            <td><?= $produkt['stan_aktualny'] ?> Stk.</td>
+                            <td><?= $produkt['stan_minimalny'] ?> Stk.</td>
                             <td>
                                 <?php
-                                // Logika ostrzeżeń
+                                // Warnlogik
                                 if ($produkt['stan_aktualny'] == 0) {
-                                    echo '<span class="danger">⚠️ BRAK W MAGAZYNIE</span>';
+                                    echo '<span class="danger">⚠️ NICHT AUF LAGER</span>';
                                 } elseif ($produkt['stan_aktualny'] <= $produkt['stan_minimalny']) {
-                                    echo '<span class="warning">⚠️ Niski stan</span>';
+                                    echo '<span class="warning">⚠️ Niedriger Lagerbestand</span>';
                                 } else {
                                     echo '<span style="color: green;">✓ OK</span>';
                                 }

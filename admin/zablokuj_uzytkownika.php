@@ -17,7 +17,7 @@ try {
     $stmt = $db->prepare($sql);
     $stmt->execute([':id' => $id]);
     
-    header('Location: uzytkownicy.php?success=Użytkownik został zablokowany');
+    header('Location: uzytkownicy.php?success=Benutzer wurde gesperrt');
     exit;
     
 } catch (PDOException $e) {

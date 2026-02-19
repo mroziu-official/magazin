@@ -6,7 +6,7 @@ magazyn_require_login();
 try {
     $db = getConnection();
     
-    // Statystyki
+    // Statistiken
     $stats = [
     'produkty_lacznie' => $db->query("SELECT COUNT(*) FROM produkty")->fetchColumn(),
     'produkty_na_wyczerpaniu' => $db->query("SELECT COUNT(*) FROM produkty WHERE stan_aktualny <= stan_minimalny")->fetchColumn(),
@@ -15,14 +15,14 @@ try {
     'liczba_wydan' => $db->query("SELECT COUNT(*) FROM wydania")->fetchColumn(),
     ];
     
-    // Produkty wymagające uzupełnienia (stan <= minimum)
+    // Produkte, die nachgefüllt werden müssen (Bestand <= Minimum)
     $sql = "SELECT id, kod, nazwa, stan_aktualny, stan_minimalny 
             FROM produkty 
             WHERE stan_aktualny <= stan_minimalny 
             ORDER BY stan_aktualny ASC";
     $produkty_alerty = $db->query($sql)->fetchAll();
     
-    // Ostatnie operacje (5 najnowszych przyjęć i wydań)
+    // Letzte Operationen (5 neueste Eingänge und Ausgänge)
     $sql = "SELECT 'przyjecie' as typ, 
                p.nazwa, 
                pr.ilosc, 
@@ -51,16 +51,16 @@ $ostatnie_przyjecia = $db->query($sql)->fetchAll();
 $ostatnie_wydania = $db->query($sql)->fetchAll();
     
 } catch (PDOException $e) {
-    die("Błąd: " . $e->getMessage());
+    die("Fehler: " . $e->getMessage());
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>System Magazynowy - Panel główny</title>
+    <title>Lagersystem - Dashboard</title>
     <link rel="stylesheet" href="style.css">
     <style>
         .dashboard {
@@ -174,77 +174,77 @@ $ostatnie_wydania = $db->query($sql)->fetchAll();
 <body>
     <?php include 'includes/nav.php'; ?>
     <div class="dashboard">
-        <h1>🏭 System Magazynowy - Panel główny</h1>
+        <h1>🏭 Lagersystem - Dashboard</h1>
         
-        <!-- Szybkie akcje -->
+        <!-- Schnellaktionen -->
         <div class="quick-actions">
-            <a href="produkty/lista.php" class="btn btn-primary">📦 Lista produktów</a>
-            <a href="produkty/dodaj.php" class="btn btn-primary">➕ Dodaj produkt</a>
-            <a href="produkty/przyjmij.php" class="btn btn-primary">📥 Przyjmij towar</a>
-            <a href="produkty/wydaj.php" class="btn btn-primary">📤 Wydaj towar</a>
+            <a href="produkty/lista.php" class="btn btn-primary">📦 Produktliste</a>
+            <a href="produkty/dodaj.php" class="btn btn-primary">➕ Produkt hinzufügen</a>
+            <a href="produkty/przyjmij.php" class="btn btn-primary">📥 Wareneingang</a>
+            <a href="produkty/wydaj.php" class="btn btn-primary">📤 Warenausgang</a>
         </div>
         
-        <!-- Statystyki -->
+        <!-- Statistiken -->
         <div class="stats-grid">
             <div class="stat-card">
-                <h3>Produkty w systemie</h3>
+                <h3>Produkte im System</h3>
                 <div class="number"><?= $stats['produkty_lacznie'] ?></div>
             </div>
             
             <div class="stat-card warning">
-                <h3>Na wyczerpaniu</h3>
+                <h3>Wenig Bestand</h3>
                 <div class="number"><?= $stats['produkty_na_wyczerpaniu'] ?></div>
             </div>
             
             <div class="stat-card danger">
-                <h3>Brak w magazynie</h3>
+                <h3>Nicht auf Lager</h3>
                 <div class="number"><?= $stats['produkty_brak'] ?></div>
             </div>
             
             <div class="stat-card success">
-                <h3>Przyjęć (operacji)</h3>
+                <h3>Wareneingänge (Vorgänge)</h3>
                 
              <div class="number"><?= $stats['liczba_przyjec'] ?></div>
             </div>
 
 <div class="stat-card">
-    <h3>Wydań (operacji)</h3>
+    <h3>Warenausgänge (Vorgänge)</h3>
     <div class="number"><?= $stats['liczba_wydan'] ?></div>
 </div>
         </div>
         
-        <!-- Alerty o niskich stanach -->
+        <!-- Alerts bei niedrigem Lagerbestand -->
         <?php if (!empty($produkty_alerty)): ?>
         <div class="section">
-            <h2>⚠️ Produkty wymagające uwagi</h2>
+            <h2>⚠️ Produkte, die Aufmerksamkeit erfordern</h2>
             <?php foreach ($produkty_alerty as $p): ?>
                 <div class="alert-item <?= $p['stan_aktualny'] == 0 ? 'critical' : '' ?>">
                     <strong><?= htmlspecialchars($p['kod']) ?> - <?= htmlspecialchars($p['nazwa']) ?></strong>
                     <br>
-                    Stan: <strong><?= $p['stan_aktualny'] ?> szt.</strong> 
-                    (minimum: <?= $p['stan_minimalny'] ?> szt.)
+                    Bestand: <strong><?= $p['stan_aktualny'] ?> Stk.</strong> 
+                    (Minimum: <?= $p['stan_minimalny'] ?> Stk.)
                     
                     <?php if ($p['stan_aktualny'] == 0): ?>
-                        <span style="color: #f44336; font-weight: bold;">- BRAK W MAGAZYNIE!</span>
+                        <span style="color: #f44336; font-weight: bold;">- NICHT AUF LAGER!</span>
                     <?php else: ?>
-                        <span style="color: #ff9800;">- Niski stan</span>
+                        <span style="color: #ff9800;">- Niedriger Lagerbestand</span>
                     <?php endif; ?>
                 </div>
             <?php endforeach; ?>
         </div>
         <?php endif; ?>
         
-        <!-- Ostatnie przyjęcia -->
+        <!-- Letzte Wareneingänge -->
         <div class="section">
-            <h2>📥 Ostatnie przyjęcia towaru</h2>
+            <h2>📥 Letzte Wareneingänge</h2>
             <?php if (empty($ostatnie_przyjecia)): ?>
-                <p style="color: #999;">Brak przyjęć w systemie</p>
+                <p style="color: #999;">Keine Wareneingänge im System</p>
             <?php else: ?>
                 <?php foreach ($ostatnie_przyjecia as $op): ?>
     <div class="activity-item">
-        <span class="badge badge-in">PRZYJĘCIE</span>
+        <span class="badge badge-in">EINGANG</span>
         <strong><?= htmlspecialchars($op['nazwa']) ?></strong> 
-        - <?= $op['ilosc'] ?> szt.
+        - <?= $op['ilosc'] ?> Stk.
         <br>
         <small style="color: #666;">
             <?= date('Y-m-d H:i', strtotime($op['data'])) ?>
@@ -260,17 +260,17 @@ $ostatnie_wydania = $db->query($sql)->fetchAll();
             <?php endif; ?>
         </div>
         
-        <!-- Ostatnie wydania -->
+        <!-- Letzte Warenausgänge -->
         <div class="section">
-            <h2>📤 Ostatnie wydania towaru</h2>
+            <h2>📤 Letzte Warenausgänge</h2>
             <?php if (empty($ostatnie_wydania)): ?>
-                <p style="color: #999;">Brak wydań w systemie</p>
+                <p style="color: #999;">Keine Warenausgänge im System</p>
             <?php else: ?>
                 <?php foreach ($ostatnie_wydania as $ow): ?>
     <div class="activity-item">
-        <span class="badge badge-out">WYDANIE</span>
+        <span class="badge badge-out">AUSGANG</span>
         <strong><?= htmlspecialchars($ow['nazwa']) ?></strong> 
-        - <?= $ow['ilosc'] ?> szt. 
+        - <?= $ow['ilosc'] ?> Stk. 
         → <?= htmlspecialchars($ow['odbiorca']) ?>
         <br>
         <small style="color: #666;">

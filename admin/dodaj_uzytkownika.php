@@ -14,39 +14,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nazwisko = trim($_POST['nazwisko'] ?? '');
     $rola = $_POST['rola'] ?? 'pracownik';
     
-    // Walidacja
+    // Validierung
     if (empty($login)) {
-        $error = 'Login jest wymagany';
+        $error = 'Benutzername ist erforderlich';
     } elseif (strlen($login) < 3) {
-        $error = 'Login musi mieć co najmniej 3 znaki';
+        $error = 'Benutzername muss mindestens 3 Zeichen lang sein';
     } elseif (empty($haslo)) {
-        $error = 'Hasło jest wymagane';
+        $error = 'Passwort ist erforderlich';
     } elseif (strlen($haslo) < 6) {
-        $error = 'Hasło musi mieć co najmniej 6 znaków';
+        $error = 'Passwort muss mindestens 6 Zeichen lang sein';
     } elseif ($haslo !== $haslo_powtorz) {
-        $error = 'Hasła nie są identyczne';
+        $error = 'Passwörter sind nicht identisch';
     } elseif (empty($imie)) {
-        $error = 'Imię jest wymagane';
+        $error = 'Vorname ist erforderlich';
     } elseif (empty($nazwisko)) {
-        $error = 'Nazwisko jest wymagane';
+        $error = 'Nachname ist erforderlich';
     } elseif (!in_array($rola, ['admin', 'pracownik'])) {
-        $error = 'Nieprawidłowa rola';
+        $error = 'Ungültige Rolle';
     } else {
         try {
             $db = getConnection();
             
-            // Sprawdź czy login już istnieje
+            // Prüfen, ob Benutzername bereits existiert
             $sql = "SELECT COUNT(*) FROM uzytkownicy WHERE login = :login";
             $stmt = $db->prepare($sql);
             $stmt->execute([':login' => $login]);
             
             if ($stmt->fetchColumn() > 0) {
-                $error = "Login '$login' jest już zajęty";
+                $error = "Benutzername '$login' ist bereits vergeben";
             } else {
-                // Zahashuj hasło
+                // Passwort hashen
                 $haslo_hash = password_hash($haslo, PASSWORD_DEFAULT);
                 
-                // Dodaj użytkownika
+                // Benutzer hinzufügen
                 $sql = "INSERT INTO uzytkownicy (login, haslo, imie, nazwisko, rola) 
                         VALUES (:login, :haslo, :imie, :nazwisko, :rola)";
                 
@@ -59,30 +59,30 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     ':rola' => $rola
                 ]);
                 
-                header('Location: uzytkownicy.php?success=Użytkownik został dodany');
+                header('Location: uzytkownicy.php?success=Benutzer wurde hinzugefügt');
                 exit;
             }
             
         } catch (PDOException $e) {
-            $error = 'Błąd zapisu: ' . $e->getMessage();
+            $error = 'Fehler beim Speichern: ' . $e->getMessage();
         }
     }
 }
 ?>
 
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dodaj użytkownika - Magazyn</title>
+    <title>Benutzer hinzufügen - Lager</title>
     <link rel="stylesheet" href="../style.css">
 </head>
 <body>
     <?php include '../includes/nav.php'; ?>
     
     <div class="container">
-        <h1>➕ Dodaj nowego użytkownika</h1>
+        <h1>➕ Neuen Benutzer hinzufügen</h1>
         
         <?php if ($error): ?>
             <div class="alert alert-error"><?= htmlspecialchars($error) ?></div>
@@ -90,7 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         
         <form method="POST" action="">
             <div class="form-group">
-                <label for="login">Login * (min. 3 znaki)</label>
+                <label for="login">Benutzername * (min. 3 Zeichen)</label>
                 <input 
                     type="text" 
                     id="login" 
@@ -98,78 +98,78 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     required
                     minlength="3"
                     value="<?= htmlspecialchars($_POST['login'] ?? '') ?>"
-                    placeholder="np. jkowalski"
+                    placeholder="z.B. jschmidt"
                 >
             </div>
             
             <div class="form-group">
-                <label for="haslo">Hasło * (min. 6 znaków)</label>
+                <label for="haslo">Passwort * (min. 6 Zeichen)</label>
                 <input 
                     type="password" 
                     id="haslo" 
                     name="haslo" 
                     required
                     minlength="6"
-                    placeholder="Wpisz hasło"
+                    placeholder="Passwort eingeben"
                 >
             </div>
             
             <div class="form-group">
-                <label for="haslo_powtorz">Powtórz hasło *</label>
+                <label for="haslo_powtorz">Passwort wiederholen *</label>
                 <input 
                     type="password" 
                     id="haslo_powtorz" 
                     name="haslo_powtorz" 
                     required
                     minlength="6"
-                    placeholder="Wpisz hasło ponownie"
+                    placeholder="Passwort erneut eingeben"
                 >
             </div>
             
             <div class="form-group">
-                <label for="imie">Imię *</label>
+                <label for="imie">Vorname *</label>
                 <input 
                     type="text" 
                     id="imie" 
                     name="imie" 
                     required
                     value="<?= htmlspecialchars($_POST['imie'] ?? '') ?>"
-                    placeholder="np. Jan"
+                    placeholder="z.B. Hans"
                 >
             </div>
             
             <div class="form-group">
-                <label for="nazwisko">Nazwisko *</label>
+                <label for="nazwisko">Nachname *</label>
                 <input 
                     type="text" 
                     id="nazwisko" 
                     name="nazwisko" 
                     required
                     value="<?= htmlspecialchars($_POST['nazwisko'] ?? '') ?>"
-                    placeholder="np. Kowalski"
+                    placeholder="z.B. Schmidt"
                 >
             </div>
             
             <div class="form-group">
-                <label for="rola">Rola *</label>
+                <label for="rola">Rolle *</label>
                 <select id="rola" name="rola" required>
                     <option value="pracownik" <?= ($_POST['rola'] ?? '') === 'pracownik' ? 'selected' : '' ?>>
-                        Pracownik (standardowy dostęp)
+                        Mitarbeiter (Standardzugriff)
                     </option>
                     <option value="admin" <?= ($_POST['rola'] ?? '') === 'admin' ? 'selected' : '' ?>>
-                        Administrator (pełny dostęp)
+                        Administrator (Vollzugriff)
                     </option>
                 </select>
             </div>
             
             <div class="info-box">
-                ℹ️ <strong>Różnice między rolami:</strong><br>
-                • <strong>Pracownik</strong> - może dodawać produkty, przyjmować i wydawać towar<br>
-                • <strong>Administrator</strong> - może wszystko + zarządzanie użytkownikami
+                ℹ️ <strong>Unterschiede zwischen den Rollen:</strong><br>
+                • <strong>Mitarbeiter</strong> - kann Produkte hinzufügen, Waren aufnehmen und ausgeben<br>
+                • <strong>Administrator</strong> - kann alles + Benutzerverwaltung
             </div>
             
-            <button type="submit" class="btn btn-primary">Dodaj użytkownika</button>
-            <a href="uzytkownicy.php" class="btn btn-secondary">Anuluj</a>
+            <button type="submit" class="btn btn-primary">Benutzer hinzufügen</button>
+            <a href="uzytkownicy.php" class="btn btn-secondary">Abbrechen</a>
         </form>
     </div>
 </body>

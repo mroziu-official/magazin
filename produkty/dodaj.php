@@ -1,43 +1,43 @@
 <?php
-// Zawsze na początku - łączenie plików
+// Immer am Anfang - Dateien einbinden
 require_once '../config/database.php';
 require_once '../includes/auth.php';
 magazyn_require_login();
 
-// Zmienne do komunikatów
+// Variablen für Nachrichten
 $message = '';
 $error = '';
 
-// Sprawdzamy czy formularz został wysłany
+// Überprüfen, ob das Formular gesendet wurde
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
-    // KROK 1: Odbieramy dane z formularza
-    $nazwa = trim($_POST['nazwa'] ?? '');  // trim() usuwa spacje z brzegów
+    // SCHRITT 1: Daten aus dem Formular empfangen
+    $nazwa = trim($_POST['nazwa'] ?? '');  // trim() entfernt Leerzeichen an den Rändern
     $kod = trim($_POST['kod'] ?? '');
-    $stan_minimalny = (int)($_POST['stan_minimalny'] ?? 10);  // Rzutowanie na int
+    $stan_minimalny = (int)($_POST['stan_minimalny'] ?? 10);  // Umwandlung in int
     $stan_aktualny = (int)($_POST['stan_aktualny'] ?? 0);
     
-    // KROK 2: Walidacja danych
+    // SCHRITT 2: Datenvalidierung
     if (empty($nazwa)) {
-        $error = 'Nazwa produktu jest wymagana';
+        $error = 'Produktname ist erforderlich';
     } elseif (empty($kod)) {
-        $error = 'Kod produktu jest wymagany';
+        $error = 'Produktcode ist erforderlich';
     } elseif ($stan_minimalny < 0) {
-        $error = 'Stan minimalny nie może być ujemny';
+        $error = 'Mindestbestand darf nicht negativ sein';
     } elseif ($stan_aktualny < 0) {
-        $error = 'Stan aktualny nie może być ujemny';
+        $error = 'Aktueller Bestand darf nicht negativ sein';
     } else {
-        // KROK 3: Zapis do bazy
+        // SCHRITT 3: In die Datenbank speichern
         try {
             $db = getConnection();
             
-            // Prepared statement - CHRONIĄ przed SQL Injection!
+            // Prepared statement - SCHÜTZT vor SQL Injection!
             $sql = "INSERT INTO produkty (nazwa, kod, stan_minimalny, stan_aktualny) 
                     VALUES (:nazwa, :kod, :stan_minimalny, :stan_aktualny)";
             
             $stmt = $db->prepare($sql);
             
-            // Bindowanie parametrów - każdy :parametr dostaje wartość
+            // Parameter binden - jeder :parameter erhält einen Wert
             $stmt->execute([
                 ':nazwa' => $nazwa,
                 ':kod' => $kod,
@@ -45,19 +45,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ':stan_aktualny' => $stan_aktualny
             ]);
             
-            $message = "Produkt '{$nazwa}' został dodany!";
+            $message = "Produkt '{$nazwa}' wurde hinzugefügt!";
             
-            // Czyszczenie formularza po sukcesie
+            // Formular nach Erfolg leeren
             $nazwa = $kod = '';
             $stan_minimalny = 10;
             $stan_aktualny = 0;
             
         } catch (PDOException $e) {
-            // Jeśli kod się powtarza (UNIQUE), PDO rzuci wyjątek
-            if ($e->getCode() == 23000) {  // 23000 = naruszenie UNIQUE
-                $error = "Produkt o kodzie '{$kod}' już istnieje!";
+            // Wenn der Code doppelt vorhanden ist (UNIQUE), löst PDO eine Ausnahme aus
+            if ($e->getCode() == 23000) {  // 23000 = UNIQUE-Verletzung
+                $error = "Produkt mit Code '{$kod}' existiert bereits!";
             } else {
-                $error = "Błąd zapisu: " . $e->getMessage();
+                $error = "Fehler beim Speichern: " . $e->getMessage();
             }
         }
     }
@@ -65,20 +65,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 ?>
 
 <!DOCTYPE html>
-<html lang="pl">
+<html lang="de">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dodaj produkt - Magazyn</title>
+    <title>Produkt hinzufügen - Lager</title>
     <link rel="stylesheet" href="../style.css">
 </head>
 <body>
     <?php include '../includes/nav.php'; ?>
     
     <div class="container">
-        <h1>Dodaj nowy produkt</h1>
+        <h1>Neues Produkt hinzufügen</h1>
         
-        <!-- Wyświetlanie komunikatów -->
+        <!-- Anzeige von Nachrichten -->
         <?php if ($message): ?>
             <div class="alert alert-success"><?= htmlspecialchars($message) ?></div>
         <?php endif; ?>
@@ -87,34 +87,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             <div class="alert alert-error"><?= htmlspecialchars($error) ?></div>
         <?php endif; ?>
         
-        <!-- Formularz -->
+        <!-- Formular -->
         <form method="POST" action="">
             <div class="form-group">
-                <label for="nazwa">Nazwa produktu *</label>
+                <label for="nazwa">Produktname *</label>
                 <input 
                     type="text" 
                     id="nazwa" 
                     name="nazwa" 
                     value="<?= htmlspecialchars($nazwa ?? '') ?>"
                     required
-                    placeholder="np. Rękawiczki robocze M"
+                    placeholder="z.B. Arbeitshandschuhe M"
                 >
             </div>
             
             <div class="form-group">
-                <label for="kod">Kod produktu *</label>
+                <label for="kod">Produktcode *</label>
                 <input 
                     type="text" 
                     id="kod" 
                     name="kod" 
                     value="<?= htmlspecialchars($kod ?? '') ?>"
                     required
-                    placeholder="np. REK-M"
+                    placeholder="z.B. HAN-M"
                 >
             </div>
             
             <div class="form-group">
-                <label for="stan_minimalny">Stan minimalny (próg ostrzeżenia)</label>
+                <label for="stan_minimalny">Mindestbestand (Warnschwelle)</label>
                 <input 
                     type="number" 
                     id="stan_minimalny" 
@@ -125,7 +125,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             </div>
             
             <div class="form-group">
-                <label for="stan_aktualny">Stan początkowy</label>
+                <label for="stan_aktualny">Anfangsbestand</label>
                 <input 
                     type="number" 
                     id="stan_aktualny" 
@@ -135,8 +135,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 >
             </div>
             
-            <button type="submit" class="btn btn-primary">Dodaj produkt</button>
-            <a href="lista.php" class="btn btn-secondary">Anuluj</a>
+            <button type="submit" class="btn btn-primary">Produkt hinzufügen</button>
+            <a href="lista.php" class="btn btn-secondary">Abbrechen</a>
         </form>
     </div>
 </body>

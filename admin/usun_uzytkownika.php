@@ -13,7 +13,7 @@ if ($id <= 0) {
 try {
     $db = getConnection();
     
-    // Sprawdź czy użytkownik ma historię operacji
+    // Prüfen, ob der Benutzer eine Vorgangshistorie hat
     $sql = "SELECT 
             (SELECT COUNT(*) FROM przyjecia WHERE uzytkownik_id = :id1) +
             (SELECT COUNT(*) FROM wydania WHERE uzytkownik_id = :id2) as liczba_operacji";
@@ -23,16 +23,16 @@ try {
     $liczba = $stmt->fetchColumn();
     
     if ($liczba > 0) {
-        header('Location: uzytkownicy.php?error=Nie można usunąć użytkownika który ma historię operacji');
+        header('Location: uzytkownicy.php?error=Ein Benutzer mit Vorgangshistorie kann nicht gelöscht werden');
         exit;
     }
     
-    // Usuń użytkownika
+    // Benutzer löschen
     $sql = "DELETE FROM uzytkownicy WHERE id = :id";
     $stmt = $db->prepare($sql);
     $stmt->execute([':id' => $id]);
     
-    header('Location: uzytkownicy.php?success=Użytkownik został usunięty');
+    header('Location: uzytkownicy.php?success=Benutzer wurde gelöscht');
     exit;
     
 } catch (PDOException $e) {
